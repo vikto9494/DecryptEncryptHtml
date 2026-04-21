@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Decrypt Encrypt — Temple of Runes</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{--gold:#f0c040;--gold-dim:#a07820;--stone:#3a3046;--stone-light:#4e4260;--stone-dark:#2a2036;--purple:#6a3fa0;--purple-glow:#9060d0;--bg:#1a1226;--text:#e8ddd0;--text-dim:#9a8e80;--green:#40c060;--red:#e04040;--cyan:#40c0d0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Cinzel',serif}
+  body{display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,rgba(106,63,160,.15) 0%,transparent 60%),radial-gradient(ellipse at 20% 100%,rgba(240,192,64,.06) 0%,transparent 50%),var(--bg)}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;transition:opacity .5s;z-index:10}
+  .screen.hidden{opacity:0;pointer-events:none;z-index:0}
+  .splash{align-items:center;justify-content:center;z-index:500}
+  .splash-icon{font-size:70px;margin-bottom:12px;animation:splashPulse 2s ease-in-out infinite}
+  @keyframes splashPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 8px rgba(240,192,64,.3))}50%{transform:scale(1.08);filter:drop-shadow(0 0 20px rgba(240,192,64,.6))}}
+  .splash-title{font-family:'Cinzel Decorative',cursive;font-size:24px;color:var(--gold);text-shadow:0 0 20px rgba(240,192,64,.3);margin-bottom:4px}
+  .splash-sub{font-family:'MedievalSharp',cursive;font-size:14px;color:var(--text-dim);margin-bottom:24px}
+  .splash-desc{max-width:300px;text-align:center;font-family:'MedievalSharp',cursive;font-size:13px;color:var(--text-dim);margin-bottom:20px;line-height:1.6}
+  .big-btn{background:linear-gradient(135deg,var(--purple),var(--purple-glow));border:2px solid var(--gold);color:var(--gold);padding:14px 36px;border-radius:30px;font-family:'Cinzel Decorative',cursive;font-size:17px;cursor:pointer;transition:all .3s}
+  .big-btn:active{transform:scale(.95)}
+  .level-select{align-items:center;padding:30px 20px 40px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .level-select::-webkit-scrollbar{display:none}
+  .ls-title{font-family:'Cinzel Decorative',cursive;font-size:20px;color:var(--gold);margin-bottom:6px;text-shadow:0 0 15px rgba(240,192,64,.3);text-align:center}
+  .ls-sub{font-family:'MedievalSharp',cursive;font-size:13px;color:var(--text-dim);margin-bottom:20px;text-align:center}
+  .level-card{width:100%;max-width:340px;margin-bottom:12px;padding:14px 18px;border-radius:14px;cursor:pointer;transition:all .3s}
+  .level-card.unlocked{background:linear-gradient(135deg,rgba(106,63,160,.2),rgba(240,192,64,.06));border:1px solid rgba(240,192,64,.25)}
+  .level-card.completed{background:linear-gradient(135deg,rgba(64,192,96,.1),rgba(240,192,64,.06));border:1px solid rgba(64,192,96,.3)}
+  .level-card.locked{background:rgba(40,30,50,.6);border:1px solid rgba(100,80,120,.2);opacity:.55;cursor:default}
+  .lc-top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .lc-num{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cinzel Decorative',cursive;font-size:13px;flex-shrink:0}
+  .level-card.unlocked .lc-num{background:linear-gradient(135deg,var(--gold),var(--gold-dim));color:var(--stone-dark)}
+  .level-card.completed .lc-num{background:linear-gradient(135deg,var(--green),#2a8040);color:#fff}
+  .level-card.locked .lc-num{background:var(--stone);color:var(--text-dim)}
+  .lc-name{font-family:'MedievalSharp',cursive;font-size:14px;flex:1}
+  .lc-badge{font-size:10px;padding:2px 8px;border-radius:10px;font-family:'MedievalSharp',cursive}
+  .level-card.unlocked .lc-badge{background:rgba(64,192,208,.12);color:var(--cyan)}
+  .level-card.completed .lc-badge{background:rgba(64,192,96,.15);color:var(--green)}
+  .level-card.locked .lc-badge{background:rgba(224,64,64,.1);color:var(--red)}
+  .lc-desc{font-size:11px;color:var(--text-dim);font-family:'MedievalSharp',cursive;line-height:1.4}
+  .lc-complexity{font-size:10px;color:var(--purple-glow);font-family:'MedievalSharp',cursive;margin-top:3px;font-style:italic}
+  .lc-stars{color:var(--gold);font-size:13px;margin-top:3px;letter-spacing:2px}
+  .game-screen{z-index:20}
+  .top-bar{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:linear-gradient(180deg,var(--stone-dark),transparent);border-bottom:1px solid rgba(240,192,64,.15);z-index:10;gap:4px}
+  .top-stat{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--gold);font-family:'MedievalSharp',cursive}
+  .top-stat .icon{font-size:16px}
+  .top-btn{background:linear-gradient(135deg,var(--purple),var(--purple-glow));border:1px solid var(--gold-dim);color:var(--gold);padding:5px 10px;border-radius:20px;font-family:'MedievalSharp',cursive;font-size:12px;cursor:pointer;transition:all .3s;white-space:nowrap}
+  .top-btn:active{transform:scale(.95);filter:brightness(1.2)}
+  .back-btn{background:rgba(60,50,70,.6);border:1px solid rgba(100,80,120,.4)}
+  .quest-banner{flex-shrink:0;text-align:center;padding:10px 14px 8px;background:linear-gradient(180deg,rgba(106,63,160,.12),transparent)}
+  .quest-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:3px;margin-bottom:3px}
+  .quest-sentence{font-family:'Cinzel Decorative',cursive;font-size:14px;color:var(--gold);text-shadow:0 0 12px rgba(240,192,64,.3);line-height:1.4}
+  .quest-answer-area{display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap;padding-bottom:4px}
+  .quest-slot{width:44px;height:44px;border:2px dashed var(--gold-dim);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(106,63,160,.1);transition:all .3s;cursor:pointer;position:relative}
+  .quest-slot.filled{border-style:solid;border-color:var(--gold);background:rgba(240,192,64,.1);animation:slotGlow 2s ease-in-out infinite}
+  .quest-slot.active{border-color:var(--cyan);box-shadow:0 0 12px rgba(64,192,208,.4)}
+  .quest-slot .word-label{position:absolute;bottom:-16px;font-size:7px;color:var(--text-dim);font-family:'MedievalSharp',cursive;white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+  @keyframes slotGlow{0%,100%{box-shadow:0 0 4px rgba(240,192,64,.2)}50%{box-shadow:0 0 12px rgba(240,192,64,.4)}}
+  .level-flavor{flex-shrink:0;text-align:center;padding:2px 16px 6px;font-family:'MedievalSharp',cursive;font-size:11px;color:var(--purple-glow);font-style:italic;opacity:.7}
+  .rooms-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 10px 130px;-webkit-overflow-scrolling:touch}
+  .rooms-scroll::-webkit-scrollbar{display:none}
+  .room{margin-bottom:12px;border-radius:14px;overflow:hidden;transition:all .5s}
+  .room-header{display:flex;align-items:center;gap:8px;padding:10px 12px;position:relative;z-index:2}
+  .room.open .room-header{background:linear-gradient(135deg,rgba(106,63,160,.25),rgba(240,192,64,.08));border:1px solid rgba(240,192,64,.2);border-radius:14px 14px 0 0}
+  .room.locked .room-header{background:linear-gradient(135deg,rgba(60,50,70,.6),rgba(40,30,50,.8));border:1px solid rgba(100,80,120,.3);border-radius:14px}
+  .room-icon{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:16px;flex-shrink:0}
+  .room.open .room-icon{background:linear-gradient(135deg,var(--gold),var(--gold-dim));box-shadow:0 0 12px rgba(240,192,64,.3)}
+  .room.locked .room-icon{background:var(--stone);border:1px solid rgba(100,80,120,.4)}
+  .room-title{font-family:'MedievalSharp',cursive;font-size:13px;flex:1}
+  .room.locked .room-title{color:var(--text-dim)}
+  .room-status{font-size:10px;padding:3px 8px;border-radius:10px;font-family:'MedievalSharp',cursive}
+  .room.open .room-status{background:rgba(64,192,96,.15);color:var(--green)}
+  .room.locked .room-status{background:rgba(224,64,64,.15);color:var(--red)}
+  .room-body{padding:0 12px 12px;background:linear-gradient(180deg,rgba(106,63,160,.12),rgba(42,32,54,.5));border:1px solid rgba(240,192,64,.1);border-top:none;border-radius:0 0 14px 14px}
+  .clue-pair{margin-top:10px;padding:8px 10px;background:rgba(0,0,0,.2);border-radius:10px;border-left:3px solid var(--purple-glow)}
+  .clue-eng{font-size:12px;color:var(--text);font-family:'MedievalSharp',cursive;margin-bottom:3px}
+  .clue-ancient{font-size:22px;letter-spacing:8px;color:var(--gold);text-shadow:0 0 8px rgba(240,192,64,.3)}
+  .lock-panel{margin-top:10px;text-align:center;padding:12px;background:rgba(0,0,0,.25);border-radius:12px;border:1px dashed var(--gold-dim)}
+  .lock-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px}
+  .lock-word{font-family:'Cinzel Decorative',cursive;font-size:14px;color:var(--cyan);margin-bottom:8px;text-shadow:0 0 10px rgba(64,192,208,.3)}
+  .lock-input-area{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .lock-slot{width:48px;height:48px;border:2px solid var(--gold-dim);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(106,63,160,.15);cursor:pointer;transition:all .3s}
+  .lock-slot.filled{border-color:var(--gold);background:rgba(240,192,64,.1)}
+  .lock-slot.active{border-color:var(--cyan);box-shadow:0 0 14px rgba(64,192,208,.5);animation:pulse 1.5s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 8px rgba(64,192,208,.3)}50%{box-shadow:0 0 18px rgba(64,192,208,.6)}}
+  .lock-submit{background:linear-gradient(135deg,var(--gold-dim),var(--gold));border:none;color:var(--stone-dark);padding:9px 18px;border-radius:10px;font-family:'Cinzel',serif;font-weight:700;font-size:12px;cursor:pointer;margin-top:10px;text-transform:uppercase;letter-spacing:2px}
+  .lock-submit:active{transform:scale(.95)}
+  .lock-submit:disabled{opacity:.4;cursor:default}
+  .symbol-picker{position:fixed;bottom:0;left:0;right:0;background:linear-gradient(180deg,var(--stone-dark),#0e0a16);border-top:1px solid rgba(240,192,64,.2);padding:8px 6px calc(env(safe-area-inset-bottom, 8px) + 12px);z-index:200;transform:translateY(100%);transition:transform .35s cubic-bezier(.22,1,.36,1)}
+  .symbol-picker.show{transform:translateY(0)}
+  .picker-label{text-align:center;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px}
+  .picker-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-height:50vh;overflow-y:auto}
+  .picker-sym{width:44px;height:44px;border:2px solid var(--stone-light);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(106,63,160,.1);cursor:pointer;transition:all .2s;color:var(--gold)}
+  .picker-sym:active{transform:scale(.9);border-color:var(--gold);background:rgba(240,192,64,.15)}
+  .picker-clear{width:44px;height:44px;border:2px solid rgba(224,64,64,.3);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(224,64,64,.08);cursor:pointer;color:var(--red)}
+  .picker-clear:active{transform:scale(.9)}
+  .feedback{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);z-index:250;text-align:center;pointer-events:none;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s;opacity:0}
+  .feedback.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+  .feedback-icon{font-size:60px}
+  .feedback-text{font-family:'Cinzel Decorative',cursive;font-size:18px;margin-top:8px;text-shadow:0 0 20px currentColor}
+  .feedback.correct{color:var(--green)}.feedback.wrong{color:var(--red)}
+  .hint-toast{position:fixed;bottom:80px;left:14px;right:14px;background:linear-gradient(135deg,#2a1f3a,#1a1226);border:1px solid var(--purple-glow);border-radius:12px;padding:12px 38px 12px 16px;z-index:150;font-family:'MedievalSharp',cursive;font-size:13px;color:var(--text);text-align:center;display:none;opacity:0;transform:translateY(20px);transition:opacity .35s,transform .35s;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  .hint-toast.show{opacity:1;transform:translateY(0)}
+  .hint-toast .hint-icon{color:var(--gold);margin-right:6px}
+  .hint-close{position:absolute;top:8px;right:10px;width:24px;height:24px;border:1px solid rgba(240,192,64,.3);border-radius:50%;background:rgba(106,63,160,.25);color:var(--text-dim);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .hint-close:active{transform:scale(.9)}
+  .win-overlay{position:fixed;inset:0;background:rgba(10,6,18,.95);z-index:300;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .6s}
+  .win-overlay.show{opacity:1;pointer-events:auto}
+  .win-content{text-align:center;animation:winAppear .8s ease-out}
+  @keyframes winAppear{from{transform:translateY(40px) scale(.9);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+  .win-trophy{font-size:70px;margin-bottom:8px}
+  .win-title{font-family:'Cinzel Decorative',cursive;font-size:22px;color:var(--gold);margin-bottom:4px}
+  .win-subtitle{font-family:'MedievalSharp',cursive;font-size:13px;color:var(--text-dim);margin-bottom:18px}
+  .win-stats{display:flex;gap:20px;justify-content:center;margin-bottom:22px}
+  .win-stat-box{text-align:center;padding:12px 18px;background:rgba(106,63,160,.15);border:1px solid rgba(240,192,64,.2);border-radius:12px}
+  .win-stat-val{font-family:'Cinzel Decorative',cursive;font-size:22px;color:var(--gold)}
+  .win-stat-lbl{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+  .win-stars{font-size:26px;margin-bottom:14px;letter-spacing:6px}
+  .win-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .win-btn{padding:12px 26px;border-radius:30px;font-family:'Cinzel Decorative',cursive;font-size:14px;cursor:pointer;transition:all .3s;border:2px solid var(--gold)}
+  .win-btn:active{transform:scale(.95)}
+  .win-btn.primary{background:linear-gradient(135deg,var(--purple),var(--purple-glow));color:var(--gold)}
+  .win-btn.secondary{background:rgba(60,50,70,.6);color:var(--gold)}
+  .torch-container{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .particle{position:absolute;border-radius:50%;opacity:0;animation:floatUp linear forwards}
+  @keyframes floatUp{0%{opacity:0;transform:translateY(0) scale(1)}15%{opacity:.8}100%{opacity:0;transform:translateY(-120px) scale(.2)}}
+  .room.just-unlocked{animation:unlockBurst .6s ease-out}
+  @keyframes unlockBurst{0%{transform:scale(.8);opacity:0}50%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<div class="torch-container" id="torchContainer"></div>
+<div class="screen splash" id="splashScreen">
+  <div class="splash-icon">🏛️</div>
+  <div class="splash-title">Temple of Runes</div>
+  <div class="splash-sub">Decrypt &amp; Encrypt</div>
+  <div class="splash-desc">Explore ancient rooms, study the rune tablets, and crack increasingly complex ciphers!</div>
+  <button class="big-btn" onclick="showScreen('levelSelect')">Enter the Temple</button>
+</div>
+<div class="screen level-select hidden" id="levelSelect">
+  <div class="ls-title">🏛️ Chambers</div>
+  <div class="ls-sub">Master each cipher to advance</div>
+  <div id="levelCards"></div>
+</div>
+<div class="screen game-screen hidden" id="gameScreen">
+  <div class="top-bar">
+    <button class="top-btn back-btn" onclick="exitLevel()">◂</button>
+    <div class="top-stat"><span class="icon">⏱️</span><span id="timer">00:00</span></div>
+    <button class="top-btn" onclick="useHint()">💡 <span id="hintCount">(0)</span></button>
+    <div class="top-stat"><span class="icon">🔓</span><span id="roomProgress">1/4</span></div>
+  </div>
+  <div class="quest-banner">
+    <div class="quest-label">✦ Translate This Sentence ✦</div>
+    <div class="quest-sentence" id="questSentence"></div>
+    <div class="quest-answer-area" id="questAnswer"></div>
+  </div>
+  <div class="level-flavor" id="levelFlavor"></div>
+  <div class="rooms-scroll" id="roomsScroll"></div>
+</div>
+<div class="symbol-picker" id="symbolPicker"><div class="picker-label">Choose a Rune</div><div class="picker-grid" id="pickerGrid"></div></div>
+<div class="feedback" id="feedback"><div class="feedback-icon" id="fbIcon"></div><div class="feedback-text" id="fbText"></div></div>
+<div class="hint-toast" id="hintToast"><div class="hint-close" onclick="closeHint()">✕</div><span class="hint-icon">💡</span><span id="hintMsg"></span></div>
+<div class="win-overlay" id="winOverlay"><div class="win-content">
+  <div class="win-trophy">🏆</div><div class="win-title" id="winTitle"></div><div class="win-subtitle" id="winSubtitle"></div>
+  <div class="win-stars" id="winStars"></div>
+  <div class="win-stats"><div class="win-stat-box"><div class="win-stat-val" id="winTime">--:--</div><div class="win-stat-lbl">Time</div></div><div class="win-stat-box"><div class="win-stat-val" id="winHints">0</div><div class="win-stat-lbl">Hints</div></div></div>
+  <div class="win-btns"><button class="win-btn secondary" onclick="exitLevel()">⟵ Levels</button><button class="win-btn primary" id="nextLevelBtn" onclick="startNextLevel()">Next ⟶</button></div>
+</div></div>
+<script>
+/*╔════════════════════════════════════════════════════════════════════════╗
+  ║   ?unlock=all   All levels open   |   ?unlock=seq   Sequential       ║
+  ╚════════════════════════════════════════════════════════════════════════╝*/
+const UNLOCK_MODE = new URLSearchParams(window.location.search).get('unlock') === 'all' ? 'all' : 'seq';
+
+/*╔════════════════════════════════════════════════════════════════════════╗
+  ║   GAME CONFIGURATION                                                 ║
+  ║                                                                      ║
+  ║   SYMBOL DESIGN PRINCIPLE: related concepts use visually similar     ║
+  ║   cuneiform signs (consecutive Unicode codepoints that share the     ║
+  ║   same base glyph with small internal differences — an added         ║
+  ║   wedge, a crossed line, etc.)                                       ║
+  ║                                                                      ║
+  ║   Examples of similar pairs used:                                    ║
+  ║     hunts 𒀊 / does-not-hunt 𒀋  (AMAR / AMAR×SHE)                  ║
+  ║     runs  𒀸 / does-not-run  𒀹  (AŠ / AŠ ZIDA TENU)               ║
+  ║     fox   𒊩 / red-fox       𒊪  (SAL / SAL variant)                 ║
+  ║     in-forest 𒄀 / near-river 𒄁 (GA₂ / GA₂ variant)               ║
+  ║     burns 𒌓 / does-not-burn 𒌔 (UD / UD variant)                   ║
+  ║                                                                      ║
+  ║   quest.slotLabels: present on L1-L2 (beginner help), absent L3-L5  ║
+  ╚════════════════════════════════════════════════════════════════════════╝*/
+
+const LEVELS = [
+  {
+    "name": "The First Cipher",
+    "description": "Direct substitution in normal order. One negative action compound appears and is required for the final answer.",
+    "complexity": "1 word = 1 rune; same order; one negative verb compound",
+    "icon": "🕯️",
+    "symbols": ["𒀭", "𒁹", "𒃲", "𒄩", "𒅎", "𒆳", "𒈝", "𒊑", "𒌋", "𒍣", "𒍤", "𒐕"],
+    "quest": {
+      "english": "the big fish does not swim",
+      "answer": ["𒀭", "𒐕", "𒆳", "𒍤"],
+      "slotLabels": ["the", "big", "fish", "does not swim"]
+    },
+    "hints": [
+      "Most words map one-to-one and stay in the same order.",
+      "One exception appears later: a whole negative action can become one rune.",
+      "To solve the quest, combine the article, the adjective, the noun, and the negative action rune."
+    ],
+    "rooms": [
+      {
+        "name": "Hall of First Light",
+        "icon": "🕯️",
+        "open": true,
+        "lock": null,
+        "clues": [
+          { "eng": "the cat runs", "runes": ["𒀭", "𒃲", "𒈝"] },
+          { "eng": "a dog sleeps", "runes": ["𒁹", "𒄩", "𒊑"] },
+          { "eng": "the dog runs", "runes": ["𒀭", "𒄩", "𒈝"] }
+        ]
+      },
+      {
+        "name": "Chamber of Echoes",
+        "icon": "🔮",
+        "open": false,
+        "lock": { "eng": "runs", "runes": ["𒈝"] },
+        "clues": [
+          { "eng": "a bird flies", "runes": ["𒁹", "𒅎", "𒌋"] },
+          { "eng": "the bird runs", "runes": ["𒀭", "𒅎", "𒈝"] }
+        ]
+      },
+      {
+        "name": "Serpent Archive",
+        "icon": "🐍",
+        "open": false,
+        "lock": { "eng": "bird", "runes": ["𒅎"] },
+        "clues": [
+          { "eng": "a fish swims", "runes": ["𒁹", "𒆳", "𒍣"] },
+          { "eng": "the fish does not swim", "runes": ["𒀭", "𒆳", "𒍤"] }
+        ]
+      },
+      {
+        "name": "Dragon Sanctum",
+        "icon": "🐉",
+        "open": false,
+        "lock": { "eng": "fish", "runes": ["𒆳"] },
+        "clues": [
+          { "eng": "a big dog runs", "runes": ["𒁹", "𒐕", "𒄩", "𒈝"] },
+          { "eng": "the big bird flies", "runes": ["𒀭", "𒐕", "𒅎", "𒌋"] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "The Backward Passage",
+    "description": "The rune order is reversed from the start. Room 1 contains only bear clues needed to infer that and identify the lock. Negation and place compounds then build on top of that.",
+    "complexity": "reverse order; does not + verb = 1 rune; prep + place = 1 rune",
+    "icon": "🌀",
+    "symbols": ["𒂊", "𒂗", "𒄷", "𒆠", "𒇷", "𒈠", "𒀊", "𒀋", "𒀸", "𒀹", "𒁀", "𒁁", "𒄀", "𒄁", "𒄂", "𒄃"],
+    "quest": {
+      "english": "the eagle does not run at dawn",
+      "answer": ["𒄃", "𒀹", "𒇷", "𒂊"],
+      "slotLabels": ["at dawn", "does not run", "eagle", "the"]
+    },
+    "hints": [
+      "In Room 1, when an article is added in English, its rune appears at the end.",
+      "That means the rune order is reversed.",
+      "Later, whole negative actions and whole place phrases each become single runes."
+    ],
+    "rooms": [
+      {
+        "name": "Turning Hall",
+        "icon": "🌀",
+        "open": true,
+        "lock": null,
+        "clues": [
+          { "eng": "bear runs", "runes": ["𒀸", "𒆠"] },
+          { "eng": "the bear runs", "runes": ["𒀸", "𒆠", "𒂊"] },
+          { "eng": "a bear sleeps", "runes": ["𒁀", "𒆠", "𒂗"] }
+        ]
+      },
+      {
+        "name": "Negation Gate",
+        "icon": "⚫",
+        "open": false,
+        "lock": { "eng": "run", "runes": ["𒀸"] },
+        "clues": [
+          { "eng": "bear does not run", "runes": ["𒀹", "𒆠"] },
+          { "eng": "the eagle runs", "runes": ["𒀸", "𒇷", "𒂊"] },
+          { "eng": "wolf hunts", "runes": ["𒀊", "𒄷"] }
+        ]
+      },
+      {
+        "name": "Map Chamber",
+        "icon": "🗺️",
+        "open": false,
+        "lock": { "eng": "does not run", "runes": ["𒀹"] },
+        "clues": [
+          { "eng": "bear runs near river", "runes": ["𒄁", "𒀸", "𒆠"] },
+          { "eng": "wolf runs at dawn", "runes": ["𒄃", "𒀸", "𒄷"] },
+          { "eng": "the eagle sleeps on mountain", "runes": ["𒄂", "𒁀", "𒇷", "𒂊"] }
+        ]
+      },
+      {
+        "name": "Final Switchback",
+        "icon": "🌄",
+        "open": false,
+        "lock": { "eng": "near river", "runes": ["𒄁"] },
+        "clues": [
+          { "eng": "the eagle does not run near river", "runes": ["𒄁", "𒀹", "𒇷", "𒂊"] },
+          { "eng": "a fox hunts in forest", "runes": ["𒄀", "𒀊", "𒈠", "𒂗"] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "The Compound Court",
+    "description": "Noun groups can fuse into single runes, both for subjects and objects. The final answer is assembled from pieces learned in different rooms and is not stated directly.",
+    "complexity": "subject compounds; object compounds; separate verbs",
+    "icon": "📜",
+    "symbols": ["𒊩", "𒊪", "𒊬", "𒊭", "𒋗", "𒋘", "𒋝", "𒋞", "𒌓", "𒌗", "𒌙", "𒌛"],
+    "quest": {
+      "english": "swift hawk watches wild snake",
+      "answer": ["𒋘", "𒌗", "𒋞"]
+    },
+    "hints": [
+      "The first and third positions can each be compounds such as adjective+noun.",
+      "The middle rune is the verb.",
+      "The final answer must be assembled from pieces learned in different rooms."
+    ],
+    "rooms": [
+      {
+        "name": "Open Menagerie",
+        "icon": "🦊",
+        "open": true,
+        "lock": null,
+        "clues": [
+          { "eng": "fox hunts snake", "runes": ["𒊩", "𒌓", "𒋝"] },
+          { "eng": "red fox hunts snake", "runes": ["𒊪", "𒌓", "𒋝"] },
+          { "eng": "hawk follows fox", "runes": ["𒋗", "𒌙", "𒊩"] },
+          { "eng": "snake watches wolf", "runes": ["𒋝", "𒌗", "𒊬"] }
+        ]
+      },
+      {
+        "name": "Watcher Vault",
+        "icon": "👁️",
+        "open": false,
+        "lock": { "eng": "red fox", "runes": ["𒊪"] },
+        "clues": [
+          { "eng": "black wolf strikes hawk", "runes": ["𒊭", "𒌛", "𒋗"] },
+          { "eng": "fox hunts wild snake", "runes": ["𒊩", "𒌓", "𒋞"] },
+          { "eng": "hawk follows red fox", "runes": ["𒋗", "𒌙", "𒊪"] }
+        ]
+      },
+      {
+        "name": "Wing Hall",
+        "icon": "🪶",
+        "open": false,
+        "lock": { "eng": "black wolf", "runes": ["𒊭"] },
+        "clues": [
+          { "eng": "swift hawk follows fox", "runes": ["𒋘", "𒌙", "𒊩"] },
+          { "eng": "wild snake watches black wolf", "runes": ["𒋞", "𒌗", "𒊭"] }
+        ]
+      },
+      {
+        "name": "Crossing Chamber",
+        "icon": "🧠",
+        "open": false,
+        "lock": { "eng": "swift hawk", "runes": ["𒋘"] },
+        "clues": [
+          { "eng": "swift hawk strikes snake", "runes": ["𒋘", "𒌛", "𒋝"] },
+          { "eng": "red fox watches black wolf", "runes": ["𒊪", "𒌗", "𒊭"] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "The Bent Paths",
+    "description": "Meaning depends on position. The same rune can mean a creature in the first slot and a place in the second slot. The sentence order is subject, then place, then action.",
+    "complexity": "slot-dependent meaning; subject compounds; place compounds; negative verbs; ambiguity resolved by position",
+    "icon": "🗺️",
+    "symbols": ["𒄀", "𒄁", "𒄂", "𒄃", "𒅀", "𒅁", "𒅂", "𒅃", "𒈦", "𒈧", "𒃻", "𒃼"],
+    "quest": {
+      "english": "eagle does not run at dawn",
+      "answer": ["𒄂", "𒄃", "𒃼"]
+    },
+    "hints": [
+      "In this level, a symbol’s meaning depends on its slot.",
+      "Slot 1 is the creature group, slot 2 is the place group, slot 3 is the action group.",
+      "Room 1 lets you identify one place directly because the same second-slot symbol repeats."
+    ],
+    "rooms": [
+      {
+        "name": "Ambiguous Trailhead",
+        "icon": "🌫️",
+        "open": true,
+        "lock": null,
+        "clues": [
+          { "eng": "silver fox hunts in forest", "runes": ["𒅀", "𒄀", "𒈦"] },
+          { "eng": "ash wolf runs near river", "runes": ["𒅁", "𒄁", "𒃻"] },
+          { "eng": "black eagle hunts near river", "runes": ["𒅂", "𒄁", "𒈦"] },
+          { "eng": "wild snake does not run on mountain", "runes": ["𒅃", "𒄂", "𒃼"] }
+        ]
+      },
+      {
+        "name": "Creature Ridge",
+        "icon": "🦅",
+        "open": false,
+        "lock": { "eng": "near river", "runes": ["𒄁"] },
+        "clues": [
+          { "eng": "fox hunts near river", "runes": ["𒄀", "𒄁", "𒈦"] },
+          { "eng": "wolf runs in forest", "runes": ["𒄁", "𒄀", "𒃻"] },
+          { "eng": "eagle does not run near river", "runes": ["𒄂", "𒄁", "𒃼"] }
+        ]
+      },
+      {
+        "name": "Negation Shrine",
+        "icon": "🌲",
+        "open": false,
+        "lock": { "eng": "wild snake", "runes": ["𒅃"] },
+        "clues": [
+          { "eng": "snake runs at dawn", "runes": ["𒄃", "𒄃", "𒃻"] },
+          { "eng": "wild snake hunts in forest", "runes": ["𒅃", "𒄀", "𒈦"] },
+          { "eng": "black eagle does not run in forest", "runes": ["𒅂", "𒄀", "𒃼"] }
+        ]
+      },
+      {
+        "name": "Dawn Chamber",
+        "icon": "🌅",
+        "open": false,
+        "lock": { "eng": "hunts", "runes": ["𒈦"] },
+        "clues": [
+          { "eng": "eagle hunts at dawn", "runes": ["𒄂", "𒄃", "𒈦"] },
+          { "eng": "silver fox does not hunt near river", "runes": ["𒅀", "𒄁", "𒈧"] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "The Eye of Truth",
+    "description": "The first rune marks truth or falsity. After that come place, subject, and predicate. Meaning depends on position, and the same rune can stand for different things in slot 2 and slot 3.",
+    "complexity": "truth/falsity marker; slot-dependent meaning; place compounds; subject compounds; positive and negative predicate compounds",
+    "icon": "👁️",
+    "symbols": ["𒐈", "𒐉", "𒌦", "𒌧", "𒌨", "𒌩", "𒌓", "𒌔", "𒌗", "𒌘", "𒌙", "𒌚"],
+    "quest": {
+      "english": "through mist dark wolf does not hunt snake",
+      "answer": ["𒐈", "𒌩", "𒌦", "𒌔"]
+    },
+    "hints": [
+      "Slot 1 is a truth marker, not part of the proposition itself.",
+      "Slot 2 is a place, slot 3 is a subject, slot 4 is a predicate.",
+      "The same symbol can mean one thing in slot 2 and another in slot 3, so decode by position."
+    ],
+    "rooms": [
+      {
+        "name": "Hall of Judgments",
+        "icon": "⚖️",
+        "open": true,
+        "lock": null,
+        "clues": [
+          { "eng": "through mist sacred flame follows shadow — true", "runes": ["𒐈", "𒌩", "𒌩", "𒌙"] },
+          { "eng": "through mist sacred flame does not follow shadow — false", "runes": ["𒐉", "𒌩", "𒌩", "𒌚"] },
+          { "eng": "from above bright hawk hunts snake — true", "runes": ["𒐈", "𒌧", "𒌧", "𒌓"] },
+          { "eng": "near light ancient serpent guards crystal — true", "runes": ["𒐈", "𒌨", "𒌨", "𒌗"] }
+        ]
+      },
+      {
+        "name": "Wolf Archive",
+        "icon": "🐺",
+        "open": false,
+        "lock": { "eng": "guards crystal", "runes": ["𒌗"] },
+        "clues": [
+          { "eng": "in darkness dark wolf hunts snake — false", "runes": ["𒐉", "𒌦", "𒌦", "𒌓"] },
+          { "eng": "in darkness dark wolf does not hunt snake — true", "runes": ["𒐈", "𒌦", "𒌦", "𒌔"] },
+          { "eng": "near light sacred flame follows shadow — true", "runes": ["𒐈", "𒌨", "𒌩", "𒌙"] }
+        ]
+      },
+      {
+        "name": "Cross-Slot Vault",
+        "icon": "🔀",
+        "open": false,
+        "lock": { "eng": "false", "runes": ["𒐉"] },
+        "clues": [
+          { "eng": "from above dark wolf does not hunt snake — true", "runes": ["𒐈", "𒌧", "𒌦", "𒌔"] },
+          { "eng": "near light dark wolf hunts snake — false", "runes": ["𒐉", "𒌨", "𒌦", "𒌓"] },
+          { "eng": "in darkness ancient serpent does not guard crystal — false", "runes": ["𒐉", "𒌦", "𒌨", "𒌘"] }
+        ]
+      },
+      {
+        "name": "Mist Tribunal",
+        "icon": "🌫️",
+        "open": false,
+        "lock": { "eng": "ancient serpent", "runes": ["𒌨"] },
+        "clues": [
+          { "eng": "through mist dark wolf hunts snake — false", "runes": ["𒐉", "𒌩", "𒌦", "𒌓"] },
+          { "eng": "from above sacred flame does not follow shadow — false", "runes": ["𒐉", "𒌧", "𒌩", "𒌚"] }
+        ]
+      }
+    ]
+  }
+];
+
+
+/*╔════════════════════════════════════════════════════════════════════════╗
+  ║   END OF CONFIGURATION — Game engine below                          ║
+  ╚════════════════════════════════════════════════════════════════════════╝*/
+
+let currentLevel=-1,levelData=null,timerInterval=null;
+let startTime=0,elapsedSeconds=0,hints=0,hintStep=0;
+let activeSlot=null,lockInputs={},questInputs=[],gameWon=false,levelResults={};
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if(id==='levelSelect')renderLevelSelect();
+}
+function isLevelUnlocked(i){return UNLOCK_MODE==='all'||i===0||!!levelResults[i-1]}
+
+function renderLevelSelect(){
+  const c=document.getElementById('levelCards');c.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const res=levelResults[i],unlocked=isLevelUnlocked(i),completed=!!res;
+    const state=completed?'completed':(unlocked?'unlocked':'locked');
+    const card=document.createElement('div');card.className='level-card '+state;
+    card.innerHTML=`<div class="lc-top"><div class="lc-num">${completed?'✓':(i+1)}</div>
+      <div class="lc-name">${lv.name}</div>
+      <div class="lc-badge">${completed?'Cleared':(unlocked?'Open':'Locked')}</div></div>
+      <div class="lc-desc">${lv.icon} ${lv.description||''}</div>
+      <div class="lc-complexity">${lv.complexity||''}</div>
+      ${completed?'<div class="lc-stars">'+'⭐'.repeat(res.stars)+'☆'.repeat(3-res.stars)+'  '+fmt(res.time)+'</div>':''}`;
+    if(unlocked)card.onclick=()=>startLevel(i);
+    c.appendChild(card);
+  });
+}
+
+function startLevel(idx){
+  currentLevel=idx;levelData=JSON.parse(JSON.stringify(LEVELS[idx]));
+  hints=0;hintStep=0;elapsedSeconds=0;gameWon=false;activeSlot=null;lockInputs={};
+  questInputs=levelData.quest.answer.map(()=>'');
+  document.getElementById('hintCount').textContent='(0)';
+  document.getElementById('levelFlavor').textContent=levelData.flavor||'';
+  showScreen('gameScreen');startTime=Date.now();
+  if(timerInterval)clearInterval(timerInterval);
+  timerInterval=setInterval(updateTimer,1000);updateTimer();renderAll();
+  document.getElementById('roomsScroll').scrollTop=0;
+}
+
+function exitLevel(){
+  if(timerInterval)clearInterval(timerInterval);
+  document.getElementById('winOverlay').classList.remove('show');
+  document.getElementById('symbolPicker').classList.remove('show');
+  closeHint();showScreen('levelSelect');
+}
+
+function startNextLevel(){
+  document.getElementById('winOverlay').classList.remove('show');
+  if(currentLevel+1<LEVELS.length&&isLevelUnlocked(currentLevel+1))startLevel(currentLevel+1);
+  else exitLevel();
+}
+
+function updateTimer(){if(gameWon)return;elapsedSeconds=Math.floor((Date.now()-startTime)/1000);document.getElementById('timer').textContent=fmt(elapsedSeconds)}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+function renderAll(){
+  if(!levelData)return;
+  document.getElementById('questSentence').textContent='"'+levelData.quest.english+'"';
+  const qa=document.getElementById('questAnswer');qa.innerHTML='';
+  const labels=levelData.quest.slotLabels;
+  levelData.quest.answer.forEach((_,i)=>{
+    const s=document.createElement('div');
+    s.className='quest-slot'+(questInputs[i]?' filled':'')+(activeSlot&&activeSlot.type==='quest'&&activeSlot.slotIdx===i?' active':'');
+    s.textContent=questInputs[i]||'';
+    if(labels&&labels[i]){
+      const l=document.createElement('div');l.className='word-label';l.textContent=labels[i];s.appendChild(l);
+    }
+    s.onclick=()=>activateSlot('quest',null,i);
+    qa.appendChild(s);
+  });
+  const rc=document.getElementById('roomsScroll');rc.innerHTML='';
+  levelData.rooms.forEach((room,ri)=>{
+    const d=document.createElement('div');d.className='room '+(room.open?'open':'locked');d.id='room-'+ri;
+    d.innerHTML=`<div class="room-header"><div class="room-icon">${room.open?(room.icon||'📜'):'🔒'}</div><div class="room-title">${room.name}</div><div class="room-status">${room.open?'Open':'Locked'}</div></div>`;
+    if(room.open&&room.clues){
+      const b=document.createElement('div');b.className='room-body';
+      room.clues.forEach(cl=>{const p=document.createElement('div');p.className='clue-pair';
+        p.innerHTML=`<div class="clue-eng">📜 "${cl.eng}"</div><div class="clue-ancient">${(cl.runes||[]).join(' ')}</div>`;b.appendChild(p);});
+      d.appendChild(b);
+    }else if(!room.open&&room.lock){
+      const b=document.createElement('div');b.className='room-body';b.style.paddingTop='4px';
+      const ans=room.lock.runes||[],cv=lockInputs[ri]||ans.map(()=>'');
+      let sh='';ans.forEach((_,si)=>{const v=cv[si]||'';
+        const ia=activeSlot&&activeSlot.type==='lock'&&activeSlot.roomIdx===ri&&activeSlot.slotIdx===si;
+        sh+=`<div class="lock-slot ${v?'filled':''} ${ia?'active':''}" onclick="activateSlot('lock',${ri},${si})">${v||'?'}</div>`;});
+      b.innerHTML=`<div class="lock-panel"><div class="lock-label">🔐 Translate to unlock</div><div class="lock-word">"${room.lock.eng}"</div><div class="lock-input-area">${sh}</div><button class="lock-submit" onclick="submitLock(${ri})" ${cv.every(v=>v)?'':'disabled'}>⚿ Unlock</button></div>`;
+      d.appendChild(b);
+    }
+    rc.appendChild(d);
+  });
+  const g=document.getElementById('pickerGrid');g.innerHTML='';
+  (levelData.symbols||[]).forEach(sym=>{const b=document.createElement('div');b.className='picker-sym';b.textContent=sym;b.onclick=()=>pickSymbol(sym);g.appendChild(b);});
+  const cl=document.createElement('div');cl.className='picker-clear';cl.textContent='✕';cl.onclick=()=>pickSymbol('');g.appendChild(cl);
+  document.getElementById('roomProgress').textContent=levelData.rooms.filter(r=>r.open).length+'/'+levelData.rooms.length;
+}
+
+function activateSlot(type,roomIdx,slotIdx){if(gameWon)return;activeSlot={type,roomIdx,slotIdx};closeHint();document.getElementById('symbolPicker').classList.add('show');renderAll()}
+function pickSymbol(sym){if(!activeSlot)return;if(activeSlot.type==='lock'){const ri=activeSlot.roomIdx;const len=(levelData.rooms[ri].lock.runes||[]).length;if(!lockInputs[ri])lockInputs[ri]=Array(len).fill('');lockInputs[ri][activeSlot.slotIdx]=sym;}else{questInputs[activeSlot.slotIdx]=sym;}document.getElementById('symbolPicker').classList.remove('show');activeSlot=null;renderAll();if(questInputs.every(s=>s!==''))setTimeout(checkQuest,300)}
+function closePicker(){document.getElementById('symbolPicker').classList.remove('show');activeSlot=null;renderAll()}
+function submitLock(ri){const room=levelData.rooms[ri],ans=room.lock.runes||[],uv=lockInputs[ri]||[];if(ans.every((a,i)=>uv[i]===a)){room.open=true;delete lockInputs[ri];showFeedback(true,'Room Unlocked!');setTimeout(()=>{renderAll();const el=document.getElementById('room-'+ri);if(el){el.classList.add('just-unlocked');el.scrollIntoView({behavior:'smooth',block:'center'})}},600)}else{showFeedback(false,'Wrong Rune!');lockInputs[ri]=ans.map(()=>'');setTimeout(renderAll,800)}}
+function checkQuest(){if(levelData.quest.answer.every((a,i)=>questInputs[i]===a)){gameWon=true;clearInterval(timerInterval);setTimeout(showWin,500)}else{showFeedback(false,'Not quite...');questInputs=levelData.quest.answer.map(()=>'');setTimeout(renderAll,800)}}
+function showFeedback(ok,text){const fb=document.getElementById('feedback');fb.className='feedback '+(ok?'correct':'wrong');document.getElementById('fbIcon').textContent=ok?'✨':'💫';document.getElementById('fbText').textContent=text;fb.classList.add('show');setTimeout(()=>fb.classList.remove('show'),1400)}
+function useHint(){if(gameWon)return;hints++;document.getElementById('hintCount').textContent='('+hints+')';const lvH=levelData.hints||[];let msg;if(hintStep<lvH.length){msg=lvH[hintStep];hintStep++}else{const nl=levelData.rooms.findIndex(r=>!r.open&&r.lock);if(nl>=0)msg='To unlock "'+levelData.rooms[nl].lock.eng+'": find this word or phrase across open rooms and match it to its rune.';else msg='Cross-reference all open rooms to find each rune. Look for shared words across different sentences.'}const t=document.getElementById('hintToast');document.getElementById('hintMsg').textContent=msg;t.style.display='block';requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')))}
+function closeHint(){const t=document.getElementById('hintToast');t.classList.remove('show');setTimeout(()=>{t.style.display='none'},350)}
+function showWin(){document.getElementById('winTime').textContent=fmt(elapsedSeconds);document.getElementById('winHints').textContent=hints;const total=LEVELS.length,t1=180+currentLevel*60;let stars=3;if(elapsedSeconds>t1||hints>3)stars=2;if(elapsedSeconds>t1*1.6||hints>5)stars=1;document.getElementById('winStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);document.getElementById('winTitle').textContent=currentLevel===total-1?'Temple Mastered!':'Chamber Cleared!';document.getElementById('winSubtitle').textContent=currentLevel===total-1?'All ciphers conquered!':'Level '+(currentLevel+1)+' of '+total;const prev=levelResults[currentLevel];if(!prev||stars>prev.stars||(stars===prev.stars&&elapsedSeconds<prev.time))levelResults[currentLevel]={time:elapsedSeconds,hints,stars};document.getElementById('nextLevelBtn').style.display=currentLevel+1<total?'':'none';document.getElementById('winOverlay').classList.add('show')}
+(function(){const c=document.getElementById('torchContainer');setInterval(()=>{const p=document.createElement('div');p.className='particle';const sz=3+Math.random()*5;Object.assign(p.style,{width:sz+'px',height:sz+'px',left:(10+Math.random()*80)+'%',bottom:'0',background:`hsl(${30+Math.random()*30},90%,${60+Math.random()*30}%)`,animationDuration:(2+Math.random()*3)+'s'});c.appendChild(p);setTimeout(()=>p.remove(),5000)},400)})();
+document.addEventListener('click',e=>{if(!e.target.closest('.symbol-picker')&&!e.target.closest('.lock-slot')&&!e.target.closest('.quest-slot'))if(document.getElementById('symbolPicker').classList.contains('show'))closePicker()});
+</script>
+</body>
+</html>
