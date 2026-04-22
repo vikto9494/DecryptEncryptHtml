@@ -128,6 +128,14 @@
     .room.just-unlocked{animation:unlockBurst .6s ease-out}
     @keyframes unlockBurst{0%{transform:scale(.8);opacity:0}50%{transform:scale(1.1);opacity:1}100%{transform:scale(1);opacity:1}}
   </style>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-D5Y6H2632K"></script>
+  <script>
+    window.dataLayer=window.dataLayer||[];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js',new Date());
+    gtag('config','G-D5Y6H2632K');
+    gtag('config','AW-17139421987');
+  </script>
 </head>
 <body>
 <div class="torch-container" id="torchContainer"></div>
@@ -136,7 +144,7 @@
   <div class="splash-title">Temple of Runes</div>
   <div class="splash-sub">Decrypt &amp; Encrypt</div>
   <div class="splash-desc">Explore ancient rooms, study the rune tablets, and crack increasingly complex ciphers!</div>
-  <button class="big-btn" onclick="showScreen('levelSelect')">Enter the Temple</button>
+  <button class="big-btn" onclick="gaEvent('decrypt-encrypt-first-button-pressed');showScreen('levelSelect')">Enter the Temple</button>
 </div>
 <div class="screen level-select hidden" id="levelSelect">
   <div class="ls-title">🏛️ Chambers</div>
@@ -168,6 +176,24 @@
   <div class="win-btns"><button class="win-btn secondary" onclick="exitLevel()">⟵ Levels</button><button class="win-btn primary" id="nextLevelBtn" onclick="startNextLevel()">Next ⟶</button></div>
 </div></div>
 <script>
+  /*╔════════════════════════════════════════════════════════════════════════╗
+    ║   ANALYTICS                                                          ║
+    ╚════════════════════════════════════════════════════════════════════════╝*/
+  const GA_GAME_NAME = 'English Classic';
+  const GA_USER_LOG_ID = 'u_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+  function gaEvent(name, extra) {
+    if (typeof gtag !== 'function') return;
+    const params = Object.assign({
+      'time': new Date().toISOString(),
+      'user_log_id': GA_USER_LOG_ID,
+      'game-name': GA_GAME_NAME
+    }, extra || {});
+    gtag('event', name, params);
+  }
+
+  gaEvent('decrypt-encrypt-open');
+
   /*╔════════════════════════════════════════════════════════════════════════╗
     ║   ?unlock=all   All levels open   |   ?unlock=seq   Sequential       ║
     ╚════════════════════════════════════════════════════════════════════════╝*/
@@ -550,6 +576,7 @@
     if(timerInterval)clearInterval(timerInterval);
     timerInterval=setInterval(updateTimer,1000);updateTimer();renderAll();
     document.getElementById('roomsScroll').scrollTop=0;
+    gaEvent('decrypt-encrypt-level-opened',{'level-number':idx+1});
   }
 
   function exitLevel(){
@@ -610,15 +637,15 @@
     document.getElementById('roomProgress').textContent=levelData.rooms.filter(r=>r.open).length+'/'+levelData.rooms.length;
   }
 
-  function activateSlot(type,roomIdx,slotIdx){if(gameWon)return;activeSlot={type,roomIdx,slotIdx};closeHint();document.getElementById('symbolPicker').classList.add('show');renderAll()}
-  function pickSymbol(sym){if(!activeSlot)return;if(activeSlot.type==='lock'){const ri=activeSlot.roomIdx;const len=(levelData.rooms[ri].lock.runes||[]).length;if(!lockInputs[ri])lockInputs[ri]=Array(len).fill('');lockInputs[ri][activeSlot.slotIdx]=sym;}else{questInputs[activeSlot.slotIdx]=sym;}document.getElementById('symbolPicker').classList.remove('show');activeSlot=null;renderAll();if(questInputs.every(s=>s!==''))setTimeout(checkQuest,300)}
+  function activateSlot(type,roomIdx,slotIdx){if(gameWon)return;activeSlot={type,roomIdx,slotIdx};closeHint();document.getElementById('symbolPicker').classList.add('show');gaEvent('decrypt-encrypt-level-started',{'level-number':currentLevel+1});renderAll()}
+  function pickSymbol(sym){if(!activeSlot)return;var isCorrect=false;if(activeSlot.type==='lock'){const ri=activeSlot.roomIdx;const len=(levelData.rooms[ri].lock.runes||[]).length;if(!lockInputs[ri])lockInputs[ri]=Array(len).fill('');lockInputs[ri][activeSlot.slotIdx]=sym;isCorrect=sym===(levelData.rooms[ri].lock.runes||[])[activeSlot.slotIdx];}else{questInputs[activeSlot.slotIdx]=sym;isCorrect=sym===levelData.quest.answer[activeSlot.slotIdx];}if(sym)gaEvent('decrypt-encrypt-level-letter-pressd',{'level-number':currentLevel+1,'is-correct':isCorrect});document.getElementById('symbolPicker').classList.remove('show');activeSlot=null;renderAll();if(questInputs.every(s=>s!==''))setTimeout(checkQuest,300)}
   function closePicker(){document.getElementById('symbolPicker').classList.remove('show');activeSlot=null;renderAll()}
-  function submitLock(ri){const room=levelData.rooms[ri],ans=room.lock.runes||[],uv=lockInputs[ri]||[];if(ans.every((a,i)=>uv[i]===a)){room.open=true;delete lockInputs[ri];showFeedback(true,'Room Unlocked!');setTimeout(()=>{renderAll();const el=document.getElementById('room-'+ri);if(el){el.classList.add('just-unlocked');el.scrollIntoView({behavior:'smooth',block:'center'})}},600)}else{showFeedback(false,'Wrong Rune!');lockInputs[ri]=ans.map(()=>'');setTimeout(renderAll,800)}}
+  function submitLock(ri){const room=levelData.rooms[ri],ans=room.lock.runes||[],uv=lockInputs[ri]||[];if(ans.every((a,i)=>uv[i]===a)){room.open=true;delete lockInputs[ri];showFeedback(true,'Room Unlocked!');gaEvent('decrypt-encrypt-level-room-opened',{'level-number':currentLevel+1,'room-number':ri+1});setTimeout(()=>{renderAll();const el=document.getElementById('room-'+ri);if(el){el.classList.add('just-unlocked');el.scrollIntoView({behavior:'smooth',block:'center'})}},600)}else{showFeedback(false,'Wrong Rune!');lockInputs[ri]=ans.map(()=>'');setTimeout(renderAll,800)}}
   function checkQuest(){if(levelData.quest.answer.every((a,i)=>questInputs[i]===a)){gameWon=true;clearInterval(timerInterval);setTimeout(showWin,500)}else{showFeedback(false,'Not quite...');questInputs=levelData.quest.answer.map(()=>'');setTimeout(renderAll,800)}}
   function showFeedback(ok,text){const fb=document.getElementById('feedback');fb.className='feedback '+(ok?'correct':'wrong');document.getElementById('fbIcon').textContent=ok?'✨':'💫';document.getElementById('fbText').textContent=text;fb.classList.add('show');setTimeout(()=>fb.classList.remove('show'),1400)}
-  function useHint(){if(gameWon)return;hints++;document.getElementById('hintCount').textContent='('+hints+')';const lvH=levelData.hints||[];let msg;if(hintStep<lvH.length){msg=lvH[hintStep];hintStep++}else{const nl=levelData.rooms.findIndex(r=>!r.open&&r.lock);if(nl>=0)msg='To unlock "'+levelData.rooms[nl].lock.eng+'": find this word or phrase across open rooms and match it to its rune.';else msg='Cross-reference all open rooms to find each rune. Look for shared words across different sentences.'}const t=document.getElementById('hintToast');document.getElementById('hintMsg').textContent=msg;t.style.display='block';requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')))}
+  function useHint(){if(gameWon)return;hints++;document.getElementById('hintCount').textContent='('+hints+')';gaEvent('decrypt-encrypt-hint-pressed',{'level-number':currentLevel+1});const lvH=levelData.hints||[];let msg;if(hintStep<lvH.length){msg=lvH[hintStep];hintStep++}else{const nl=levelData.rooms.findIndex(r=>!r.open&&r.lock);if(nl>=0)msg='To unlock "'+levelData.rooms[nl].lock.eng+'": find this word or phrase across open rooms and match it to its rune.';else msg='Cross-reference all open rooms to find each rune. Look for shared words across different sentences.'}const t=document.getElementById('hintToast');document.getElementById('hintMsg').textContent=msg;t.style.display='block';requestAnimationFrame(()=>requestAnimationFrame(()=>t.classList.add('show')))}
   function closeHint(){const t=document.getElementById('hintToast');t.classList.remove('show');setTimeout(()=>{t.style.display='none'},350)}
-  function showWin(){document.getElementById('winTime').textContent=fmt(elapsedSeconds);document.getElementById('winHints').textContent=hints;const total=LEVELS.length,t1=180+currentLevel*60;let stars=3;if(elapsedSeconds>t1||hints>3)stars=2;if(elapsedSeconds>t1*1.6||hints>5)stars=1;document.getElementById('winStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);document.getElementById('winTitle').textContent=currentLevel===total-1?'Temple Mastered!':'Chamber Cleared!';document.getElementById('winSubtitle').textContent=currentLevel===total-1?'All ciphers conquered!':'Level '+(currentLevel+1)+' of '+total;const prev=levelResults[currentLevel];if(!prev||stars>prev.stars||(stars===prev.stars&&elapsedSeconds<prev.time))levelResults[currentLevel]={time:elapsedSeconds,hints,stars};document.getElementById('nextLevelBtn').style.display=currentLevel+1<total?'':'none';document.getElementById('winOverlay').classList.add('show')}
+  function showWin(){document.getElementById('winTime').textContent=fmt(elapsedSeconds);document.getElementById('winHints').textContent=hints;const total=LEVELS.length,t1=180+currentLevel*60;let stars=3;if(elapsedSeconds>t1||hints>3)stars=2;if(elapsedSeconds>t1*1.6||hints>5)stars=1;document.getElementById('winStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);document.getElementById('winTitle').textContent=currentLevel===total-1?'Temple Mastered!':'Chamber Cleared!';document.getElementById('winSubtitle').textContent=currentLevel===total-1?'All ciphers conquered!':'Level '+(currentLevel+1)+' of '+total;const prev=levelResults[currentLevel];if(!prev||stars>prev.stars||(stars===prev.stars&&elapsedSeconds<prev.time))levelResults[currentLevel]={time:elapsedSeconds,hints,stars};document.getElementById('nextLevelBtn').style.display=currentLevel+1<total?'':'none';gaEvent('decrypt-encrypt-level-passed',{'level-number':currentLevel+1});if(currentLevel===total-1)gaEvent('decrypt-encrypt-game-passed',{'level-number':currentLevel+1});document.getElementById('winOverlay').classList.add('show')}
   (function(){const c=document.getElementById('torchContainer');setInterval(()=>{const p=document.createElement('div');p.className='particle';const sz=3+Math.random()*5;Object.assign(p.style,{width:sz+'px',height:sz+'px',left:(10+Math.random()*80)+'%',bottom:'0',background:`hsl(${30+Math.random()*30},90%,${60+Math.random()*30}%)`,animationDuration:(2+Math.random()*3)+'s'});c.appendChild(p);setTimeout(()=>p.remove(),5000)},400)})();
   document.addEventListener('click',e=>{if(!e.target.closest('.symbol-picker')&&!e.target.closest('.lock-slot')&&!e.target.closest('.quest-slot'))if(document.getElementById('symbolPicker').classList.contains('show'))closePicker()});
 </script>
